@@ -8,8 +8,9 @@ struct Tensor4D {
     T *data;
 
     Tensor4D(unsigned int const shape_[4], T const *data_) {
-        unsigned int size = 1;
+        unsigned int size = shape_[0] * shape_[1] * shape_[2] * shape_[3];
         // TODO: 填入正确的 shape 并计算 size
+        std::memcpy(shape, shape_, sizeof(shape));
         data = new T[size];
         std::memcpy(data, data_, size * sizeof(T));
     }
@@ -28,6 +29,24 @@ struct Tensor4D {
     // 则 `this` 与 `others` 相加时，3 个形状为 `[1, 2, 1, 4]` 的子张量各自与 `others` 对应项相加。
     Tensor4D &operator+=(Tensor4D const &others) {
         // TODO: 实现单向广播的加法
+        for (int i = 0; i < 4; i++) {
+            ASSERT(others.shape[i] == this->shape[i] || this->shape[i] == 1 || others.shape[i] == 1, "error");
+        }
+        for (unsigned int i0 = 0; i0 < shape[0]; i0++) {
+            for (unsigned int i1 = 0; i1 < shape[1]; i1++) {
+                for (unsigned int i2 = 0; i2 < shape[2]; i2++) {
+                    for (unsigned int i3 = 0; i3 < shape[3]; i3++) {
+                        unsigned int idx_this = ((i0 * shape[1] + i1) * shape[2] + i2) * shape[3] + i3;
+                        unsigned int o0 = (others.shape[0] == 1) ? 0 : i0;
+                        unsigned int o1 = (others.shape[1] == 1) ? 0 : i1;
+                        unsigned int o2 = (others.shape[2] == 1) ? 0 : i2;
+                        unsigned int o3 = (others.shape[3] == 1) ? 0 : i3;
+                        unsigned int idx_others = ((o0 * others.shape[1] + o1) * others.shape[2] + o2) * others.shape[3] + o3;
+                        this->data[idx_this] += others.data[idx_others];
+                    }
+                }
+            }
+        }
         return *this;
     }
 };
